@@ -1,4 +1,5 @@
 const { PAYPAL_API, PAYPAL_CLIENT_ID, PAYPAL_SECRET } = process.env;
+const { guardarPedido } = require('../models/pedidoModel');
 
 const getAccessToken = async () => {
   const credentials = Buffer.from(`${PAYPAL_CLIENT_ID}:${PAYPAL_SECRET}`).toString('base64');
@@ -60,6 +61,10 @@ const captureOrder = async (req, res) => {
     });
 
     const data = await response.json();
+    if (data.status === 'COMPLETED') {
+  const total = parseFloat(data.purchase_units?.[0]?.payments?.captures?.[0]?.amount?.value || 0);
+  await guardarPedido(data.id, total, req.body.productos || [], data.status);
+}
     res.json(data);
   } catch (error) {
     console.error('Error al capturar orden:', error);
